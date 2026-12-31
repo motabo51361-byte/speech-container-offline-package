@@ -1,6 +1,6 @@
 # Azure AI Speech 離線套件建置與部署指南
 
-在可連網的 Windows 電腦執行 [`build-speech-offline-package.ps1`](./build-speech-offline-package.ps1)（v2.0.5），選擇語音服務及模型，製作可在 Windows 或 Linux 主機部署的離線套件。目標主機使用套件內的授權，應用程式直接連線至容器。
+在可連網的 Windows 電腦執行 [`build-speech-offline-package.ps1`](./build-speech-offline-package.ps1)（v2.0.6），選擇語音服務及模型，製作可在 Windows 或 Linux 主機部署的離線套件。目標主機使用套件內的授權，應用程式直接連線至容器。
 
 | 你要做的事 | 從這裡開始 |
 | --- | --- |
@@ -183,7 +183,13 @@ STT 與 Custom STT 透過 WebSocket 送出靜音 WAV，檢查是否收到有效�
 | `READY` | 套件通過驗證，可依顯示的路徑準備交付。 |
 | `FAIL`、`ERROR` | 建置未完成。保留工作資料，依日誌排查。 |
 
-驗證、封裝與報告完成後，腳本清理當次的 `<Build ID>` 和 `local-<Build ID>` 目錄，保留 `.speech-v2\builder.lock`、其他批次及 `archive`。失敗時保留工作資料以供排查。
+### 建置後的清理
+
+全新建置、`-RecoverLocal` 和 `-Resume` 都會在離線實測、封裝、套件驗證與報告寫入成功後，移除當次的 `<Build ID>` 和 `local-<Build ID>` 目錄。交付檔案、報告和日誌保留在 `archive`。
+
+- 若 `.speech-v2` 內只剩零位元組的 `builder.lock`，腳本會釋放鎖定、刪除鎖檔，再移除空目錄。畫面會顯示 `Removed empty .speech-v2.`。下次建置會自動重建。
+- 若還有其他批次或檔案，包括隱藏檔案，腳本會保留工作目錄、鎖檔及其他資料。
+- 建置或驗證失敗時，保留工作資料以供排查或接續。若出現 `WARN Workspace cleanup incomplete`，請查看日誌，確認檔案是否被占用。若其他建置正在使用鎖檔，請等候該建置完成，不要手動刪除鎖檔。
 
 若未指定 `-KeepDockerImage`，腳本也會嘗試移除部署標籤及本批次拉取的 MCR 標籤。`-UseLocalImage` 沿用的 MCR 標籤會保留。若映像仍有容器引用或有其他標籤，Docker 可能繼續保留映像。建置機的驗證容器只供測試，請另外在目標主機部署服務。
 
@@ -198,7 +204,7 @@ STT 與 Custom STT 透過 WebSocket 送出靜音 WAV，檢查是否收到有效�
 | `package-info-<Build ID>.txt` | 建議交付。供核對映像、模型、語言或語音、套件雜湊與授權效期。 |
 | `log-local-<Build ID>.log` | 建置機留存，供故障排查。 |
 
-核對 TXT 報告中的 `[Container image]`、`[Model]` 和 `[License]`。映像標籤和模型版本各自記錄，模型未提供版本時顯示 `Not reported`。同批次若隔日接續，僅剩餘天數和基準日不同時，腳本會保留原報告，另存日期後綴的 TXT。交付時請以 `Report` 顯示的路徑為準。
+核對 TXT 報告中的 `[Container image]`、`[Model]` 和 `[License]`。映像標籤和模型版本各自記錄，模型未提供版本時顯示 `Not reported`。接續同一批次時，若報告僅有產生報告的腳本版本、剩餘天數或基準日不同，腳本會保留原報告，另存日期後綴的 TXT。交付時請以 `Report` 顯示的路徑為準。
 
 套件含授權，請限制存取並透過可信媒體傳輸。若校驗檔及壓縮檔可能同時遭到竄改，另向建置人員核對雜湊值。請勿將金鑰、授權、模型或交付套件提交到版本庫。
 
