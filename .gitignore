@@ -5,3 +5,13 @@ staging_*/
 .env
 *.stdout
 *.stderr
+.speech-v2/
+.env.*
+key.txt
+*.log
+*.tar
+*.tar.gz
+*.partial
+license.dat
+package-info-*.txt
+SHA256SUMS*.txt
